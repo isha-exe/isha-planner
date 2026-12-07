@@ -102,6 +102,7 @@ form label input,form label select,.card>label select{display:block;margin-top:7
 .empty{padding:14px 0;margin:0!important;color:#9aa69b!important}
 .session-meta{font-size:12px;color:#7a8b7d;margin-bottom:8px}
 .session-meta span{padding:0 6px;color:#c3cfc3}
+.session-toggle{margin-top:18px}
 .rhythm{display:flex;flex-wrap:wrap;gap:8px}
 .rhythm span{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:#f4f5ef;border-radius:9px;font-size:10px;color:#7a8e80;min-width:76px}
 .rhythm b{font-size:12px;color:#365a4d}

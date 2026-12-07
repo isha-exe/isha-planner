@@ -24,6 +24,6 @@ Entries stay in this browser's local storage. Installing on another device does 
 
 The food list contains approximate per-serving protein and calories, intended for quick self-logging. Recipes, brands, cooked weights and portion sizes vary. Choose a custom food to enter the values from a package label. Protein target starts unset until you enter one.
 
-The workout split is a flexible example, with four strength days and recovery days. Adjust load, range and exercises to your comfort; skip a movement that causes pain. The plan follows the general recommendation to include strength work for major muscle groups on at least two days each week.
+The workout split is a flexible example, with four strength days and recovery days. In **Train**, choose a different workout for the selected date when plans change, then check the exercises you did or tap **Mark workout done**. This updates the day's cards and weekly goal; changing the chosen workout clears that day's exercise checkmarks. Adjust load, range and exercises to your comfort; skip a movement that causes pain. The plan follows the general recommendation to include strength work for major muscle groups on at least two days each week.
 
 Sources: [WHO physical activity recommendations](https://www.who.int/initiatives/behealthy/physical-activity/) and [USDA FoodData Central](https://fdc.nal.usda.gov/).

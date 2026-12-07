@@ -104,12 +104,13 @@ function localDate(date) {
 function dateFromKey(key) { return new Date(Number(key.slice(0,4)), Number(key.slice(5,7))-1, Number(key.slice(8,10)),12); }
 function shiftDate(key, offset) { const d=dateFromKey(key); d.setDate(d.getDate()+offset); return localDate(d); }
 function dayData(key=selected) {
-  if (!state.days[key]) state.days[key]={studyDone:[],extraTasks:[],meals:[],workoutDone:[],timeEntries:[],note:''};
+  if (!state.days[key]) state.days[key]={studyDone:[],extraTasks:[],meals:[],workoutDone:[],workoutOverride:null,workoutCompleted:false,timeEntries:[],note:''};
   return state.days[key];
 }
 function cleanDay(day) {
   return {studyDone:Array.isArray(day.studyDone)?day.studyDone:[],extraTasks:Array.isArray(day.extraTasks)?day.extraTasks:[],
     meals:Array.isArray(day.meals)?day.meals:[],workoutDone:Array.isArray(day.workoutDone)?day.workoutDone:[],
+    workoutOverride:typeof day.workoutOverride==='string'?day.workoutOverride:null,workoutCompleted:day.workoutCompleted===true,
     timeEntries:Array.isArray(day.timeEntries)?day.timeEntries:[],note:typeof day.note==='string'?day.note:''};
 }
 function esc(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -130,7 +131,17 @@ function planFor(key) {
   const [title,learn,practice]=STUDY[week][dow-1];
   return {week,title,tasks:[['Learn',learn,45],['Practice',practice,45],['Recall','Write three key ideas from memory, then check your notes.',20]]};
 }
-function workoutFor(key) { return WORKOUTS[dateFromKey(key).getDay()] || null; }
+function workoutChoice(key) {
+  const choice=state.days[key]?.workoutOverride;
+  return ['0','1','2','3','4','5','6'].includes(choice)?choice:String(dateFromKey(key).getDay());
+}
+function workoutFor(key) { return WORKOUTS[Number(workoutChoice(key))] || null; }
+function recoveryFor(key) { return RECOVERY[Number(workoutChoice(key))] || RECOVERY[3]; }
+function workoutPicker(day) {
+  const value=day.workoutOverride ?? 'scheduled';
+  const options=[['scheduled','Scheduled plan'],['1','Push'],['2','Legs'],['4','Pull'],['5','Glute-focused legs'],['3','Active recovery'],['6','Walk & mobility'],['0','Rest & reset']];
+  return '<label class="workout-picker">Today’s workout<select id="workout-choice" aria-label="Today’s workout">'+options.map(([key,name])=>'<option value="'+key+'"'+(value===key?' selected':'')+'>'+name+'</option>').join('')+'</select></label><p class="muted tiny">Changing the workout clears today’s exercise checkmarks.</p>';
+}
 function totals(day) {
   return day.meals.reduce((acc,m)=>({protein:acc.protein+n(m.protein)*n(m.quantity),calories:acc.calories+n(m.calories)*n(m.quantity)}),{protein:0,calories:0});
 }
@@ -167,16 +178,16 @@ function renderToday() {
   const day=dayData(), plan=planFor(selected), work=workoutFor(selected), macros=totals(day), studyMinutes=minutes(day,'Study');
   const completed=plan.tasks.filter((_,i)=>day.studyDone.includes('p'+i)).length+day.extraTasks.filter(t=>t.done).length;
   const total=plan.tasks.length+day.extraTasks.length;
-  const workoutLabel=work?work.name:RECOVERY[dateFromKey(selected).getDay()][0];
+  const workoutLabel=work?work.name:recoveryFor(selected)[0];
   return pageIntro('YOUR DAILY SPACE','A little progress, every day.','A clear plan for your mind, meals, movement and time.')
     +'<div class="summary-grid">'
     +'<button class="stat-card" data-nav="study"><span>Study plan</span><strong>'+completed+' <small>/ '+total+'</small></strong><em>'+esc(plan.title)+'</em></button>'
     +'<button class="stat-card" data-nav="food"><span>Protein logged</span><strong>'+nice(macros.protein)+' <small>g</small></strong><em>'+(state.settings.proteinGoal?nice(state.settings.proteinGoal)+' g target':'Set a target in Goals')+'</em></button>'
-    +'<button class="stat-card" data-nav="train"><span>Movement</span><strong class="stat-word">'+esc(workoutLabel)+'</strong><em>'+(work?day.workoutDone.length+' / '+work.items.length+' exercises done':'Take it at your pace')+'</em></button>'
+    +'<button class="stat-card" data-nav="train"><span>Movement</span><strong class="stat-word">'+esc(workoutLabel)+'</strong><em>'+(work?(day.workoutCompleted?'Workout done':day.workoutDone.length+' / '+work.items.length+' exercises done'):'Take it at your pace')+'</em></button>'
     +'<button class="stat-card" data-nav="time"><span>Study time</span><strong>'+studyMinutes+' <small>min</small></strong><em>'+minutes(day)+' min of the day logged</em></button>'
     +'</div><div class="two-col">'
     +card('<span class="card-icon">◫</span> Today’s focus','<div class="focus-title">'+esc(plan.title)+'</div><p>'+esc(plan.tasks[0][1])+'</p>'+progressBar(completed,total)+button('Open study plan →','go-study','text-button'))
-    +card('<span class="card-icon">↗</span> Move today','<div class="focus-title">'+esc(workoutLabel)+'</div><p>'+esc(work?work.focus:RECOVERY[dateFromKey(selected).getDay()][1])+'</p>'+button('See workout →','go-train','text-button'))
+    +card('<span class="card-icon">↗</span> Move today','<div class="focus-title">'+esc(workoutLabel)+'</div><p>'+esc(work?work.focus:recoveryFor(selected)[1])+'</p>'+button('See workout →','go-train','text-button'))
     +'</div>'
     +card('Daily reflection','<label class="field-label" for="daily-note">What went well? What needs attention?</label><textarea id="daily-note" name="note" rows="3" placeholder="A small win counts.">'+esc(day.note)+'</textarea><div class="muted tiny">Saved automatically on this device.</div>','note-card');
 }
@@ -200,15 +211,18 @@ function renderFood() {
     +card('What you ate',rows);
 }
 function renderTrain() {
-  const day=dayData(), dow=dateFromKey(selected).getDay(), work=workoutFor(selected);
+  const day=dayData(), work=workoutFor(selected);
+  const picker=workoutPicker(day);
   if (!work) {
-    const recovery=RECOVERY[dow];
+    const recovery=recoveryFor(selected);
     return pageIntro('MOVEMENT PLAN',recovery[0],recovery[1])
-      +card('Today’s idea','<p>Four strength sessions are spread across the week: Push on Monday, Legs on Tuesday, Pull on Thursday and glute-focused Legs on Friday.</p><div class="soft-banner">Recovery is part of the plan. You can still log a walk in Time.</div>');
+      +card('Choose today’s plan',picker)
+      +card('Today’s idea','<p>Four strength sessions are suggested across the week: Push on Monday, Legs on Tuesday, Pull on Thursday and glute-focused Legs on Friday.</p><div class="soft-banner">Recovery is part of the plan. You can still log a walk in Time.</div>');
   }
   const rows=work.items.map(([name,reps],i)=>'<label class="check-row '+(day.workoutDone.includes(i)?'is-done':'')+'"><input type="checkbox" data-exercise="'+i+'" '+(day.workoutDone.includes(i)?'checked':'')+'><span class="check-art"></span><span class="check-copy"><strong>'+esc(name)+'</strong><small>'+esc(reps)+'</small></span></label>').join('');
   return pageIntro('MOVEMENT PLAN',work.name,work.focus)
-    +card('Your session','<div class="session-meta">5 min warm-up <span>·</span> Choose a comfortable load <span>·</span> Rest as needed</div>'+rows+'<div class="soft-banner">A rep should feel controlled. Stop or swap an exercise if it hurts.</div>')
+    +card('Choose today’s plan',picker)
+    +card('Your session','<div class="session-meta">5 min warm-up <span>·</span> Choose a comfortable load <span>·</span> Rest as needed</div>'+rows+button(day.workoutCompleted?'✓ Workout done · undo':'Mark workout done','toggle-workout',day.workoutCompleted?'outline-button session-toggle':'button session-toggle')+'<div class="soft-banner">A rep should feel controlled. Stop or swap an exercise if it hurts.</div>')
     +card('Weekly rhythm','<div class="rhythm"><span>Mon <b>Push</b></span><span>Tue <b>Legs</b></span><span>Wed <b>Recover</b></span><span>Thu <b>Pull</b></span><span>Fri <b>Glutes</b></span><span>Sat <b>Walk</b></span><span>Sun <b>Rest</b></span></div>');
 }
 function renderTime() {
@@ -224,11 +238,11 @@ function renderTime() {
 function renderGoals() {
   const today=selected, current=dayData(), study=minutes(current,'Study'), food=totals(current), target=n(state.settings.proteinGoal);
   let workouts=0, studyDays=0, studyWeekMinutes=0;
-  for(let i=0;i<7;i++){const key=shiftDate(today,-i), d=cleanDay(state.days[key]||{}); if(d.workoutDone.length>0) workouts++; if(d.studyDone.length||d.extraTasks.some(t=>t.done)||minutes(d,'Study')>0) studyDays++; studyWeekMinutes+=minutes(d,'Study');}
+  for(let i=0;i<7;i++){const key=shiftDate(today,-i), d=cleanDay(state.days[key]||{}); if(d.workoutCompleted||d.workoutDone.length>0) workouts++; if(d.studyDone.length||d.extraTasks.some(t=>t.done)||minutes(d,'Study')>0) studyDays++; studyWeekMinutes+=minutes(d,'Study');}
   const goal=(title,value,max,unit,caption)=>'<div class="goal-row"><div><strong>'+title+'</strong><span>'+nice(value)+unit+' / '+nice(max)+unit+'</span></div>'+progressBar(value,max)+'<small>'+caption+'</small></div>';
   return pageIntro('THE BIG PICTURE','Progress, not perfection.','Your goals can change as your routine changes.')
     +card('Today’s targets',goal('Study time',study,n(state.settings.studyGoal),' min','Log study blocks in Time.')+(target?goal('Protein',food.protein,target,' g','Approximate from your meal log.'):'<div class="soft-banner">Set a protein target below if you want to track one.</div>'))
-    +card('Past 7 days',goal('Workout days',workouts,n(state.settings.weeklyWorkouts),'','Counted when you check at least one exercise.')+'<div class="mini-metrics"><div><strong>'+studyDays+'</strong><span>days with study progress</span></div><div><strong>'+nice(studyWeekMinutes/60)+'</strong><span>hours studied</span></div></div>')
+    +card('Past 7 days',goal('Workout days',workouts,n(state.settings.weeklyWorkouts),'','Counted when marked done or an exercise is checked.')+'<div class="mini-metrics"><div><strong>'+studyDays+'</strong><span>days with study progress</span></div><div><strong>'+nice(studyWeekMinutes/60)+'</strong><span>hours studied</span></div></div>')
     +card('Your targets','<form id="settings-form" class="form-grid"><label>Name<input name="name" maxlength="40" value="'+esc(state.settings.name)+'"></label><label>Study minutes per day<input name="studyGoal" type="number" min="1" max="1440" value="'+esc(state.settings.studyGoal)+'" required></label><label>Protein target (g, optional)<input name="proteinGoal" type="number" min="1" max="400" placeholder="Set your own target" value="'+esc(state.settings.proteinGoal||'')+'"></label><label>Workout days per week<input name="weeklyWorkouts" type="number" min="1" max="7" value="'+esc(state.settings.weeklyWorkouts)+'" required></label><label>Six-week plan start date<input name="startDate" type="date" value="'+esc(state.settings.startDate)+'" required></label><button class="button form-submit" type="submit">Save targets</button></form>')
     +card('Your data','<p>Your entries are saved on this device only. Export a backup to move them to another phone or browser.</p><div class="button-row">'+button('Export backup','export','outline-button')+'<label class="outline-button file-button">Import backup<input id="import-file" type="file" accept="application/json,.json"></label></div><p class="muted tiny">Import replaces your current data after confirmation. GitHub Pages cannot sync entries across devices.</p>')
     +card('Keep it on your phone','<p><strong>iPhone:</strong> Open this page in Safari, tap Share, then Add to Home Screen.</p><p><strong>Android:</strong> Use your browser’s Install app or Add to Home screen option. Visit once online to make the app available offline.</p>');
@@ -248,6 +262,7 @@ document.addEventListener('click',event=>{
   if(action==='remove-task') day.extraTasks=day.extraTasks.filter(t=>t.id!==id);
   if(action==='remove-meal') day.meals=day.meals.filter(m=>m.id!==id);
   if(action==='remove-time') day.timeEntries=day.timeEntries.filter(e=>e.id!==id);
+  if(action==='toggle-workout') day.workoutCompleted=!day.workoutCompleted;
   if(action==='start-timer') state.timer={started:Date.now(),category:document.getElementById('timer-category').value};
   if(action==='stop-timer'&&state.timer){
     const mins=Math.max(1,Math.round((Date.now()-state.timer.started)/60000));
@@ -264,6 +279,11 @@ document.addEventListener('change',event=>{
   const el=event.target,day=dayData();
   if(el.id==='selected-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value))selected=el.value;render();return;}
   if(el.id==='food-select'){document.getElementById('custom-fields').hidden=el.value!=='custom';return;}
+  if(el.id==='workout-choice'){
+    if(!['scheduled','0','1','2','3','4','5','6'].includes(el.value))return;
+    day.workoutOverride=el.value==='scheduled'?null:el.value;
+    day.workoutDone=[];day.workoutCompleted=false;save();render();return;
+  }
   if(el.id==='import-file'&&el.files[0]){importBackup(el.files[0]);return;}
   let changed=false;
   if(el.dataset.study!==undefined){const key='p'+el.dataset.study;day.studyDone=el.checked?[...new Set([...day.studyDone,key])]:day.studyDone.filter(x=>x!==key);changed=true;}
