@@ -186,7 +186,7 @@ function renderStudy() {
     return '<label class="check-row '+(done?'is-done':'')+'"><input type="checkbox" data-study="'+i+'" '+(done?'checked':'')+'><span class="check-art"></span><span class="check-copy"><strong>'+esc(name)+'</strong><small>'+esc(description)+'</small></span><span class="duration">'+min+' min</span></label>';
   }).join('');
   const extras=day.extraTasks.map(t=>'<label class="check-row '+(t.done?'is-done':'')+'"><input type="checkbox" data-extra="'+esc(t.id)+'" '+(t.done?'checked':'')+'><span class="check-art"></span><span class="check-copy"><strong>'+esc(t.title)+'</strong></span>'+button('×','remove-task','remove-button','data-id="'+esc(t.id)+'" aria-label="Remove task"')+'</label>').join('');
-  return pageIntro('WEEK '+(plan.week+1)+' / 6 · '+WEEK_NAMES[plan.week],esc(plan.title),'A realistic 90–110 minute plan. Move tasks around when life happens.')
+  return pageIntro('WEEK '+(plan.week+1)+' / 6 · '+WEEK_NAMES[plan.week],esc(plan.title),'Short sessions for learning, practice and recall. Do what fits today.')
     +card('Today’s sessions',tasks+extras+'<form id="task-form" class="inline-form"><label class="sr-only" for="task-title">New study task</label><input id="task-title" name="title" maxlength="100" placeholder="Add your own task" required><button class="button" type="submit">Add</button></form>')
     +card('Make it stick','<p>After studying, close the notes and explain the idea out loud. Log your actual study time in <strong>Time</strong>; checked tasks and minutes are tracked separately.</p><div class="soft-banner">Next week: '+esc(WEEK_NAMES[(plan.week+1)%6])+'</div>','tip-card');
 }
@@ -264,11 +264,12 @@ document.addEventListener('change',event=>{
   const el=event.target,day=dayData();
   if(el.id==='selected-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value))selected=el.value;render();return;}
   if(el.id==='food-select'){document.getElementById('custom-fields').hidden=el.value!=='custom';return;}
-  if(el.dataset.study!==undefined){const key='p'+el.dataset.study;day.studyDone=el.checked?[...new Set([...day.studyDone,key])]:day.studyDone.filter(x=>x!==key);}
-  if(el.dataset.extra!==undefined){const task=day.extraTasks.find(t=>t.id===el.dataset.extra);if(task)task.done=el.checked;}
-  if(el.dataset.exercise!==undefined){const i=Number(el.dataset.exercise);day.workoutDone=el.checked?[...new Set([...day.workoutDone,i])]:day.workoutDone.filter(x=>x!==i);}
   if(el.id==='import-file'&&el.files[0]){importBackup(el.files[0]);return;}
-  save();render();
+  let changed=false;
+  if(el.dataset.study!==undefined){const key='p'+el.dataset.study;day.studyDone=el.checked?[...new Set([...day.studyDone,key])]:day.studyDone.filter(x=>x!==key);changed=true;}
+  if(el.dataset.extra!==undefined){const task=day.extraTasks.find(t=>t.id===el.dataset.extra);if(task)task.done=el.checked;changed=true;}
+  if(el.dataset.exercise!==undefined){const i=Number(el.dataset.exercise);day.workoutDone=el.checked?[...new Set([...day.workoutDone,i])]:day.workoutDone.filter(x=>x!==i);changed=true;}
+  if(changed){save();render();}
 });
 document.addEventListener('input',event=>{
   if(event.target.id==='daily-note'){dayData().note=event.target.value;save();}

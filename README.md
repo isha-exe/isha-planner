@@ -20,9 +20,9 @@ On iPhone, open the published URL in Safari, tap **Share → Add to Home Screen*
 
 ## Data and estimates
 
-Entries stay in this browser's local storage. Installing on another device does not sync them. Use **Settings → Export backup** and **Import backup** to move data between devices; the import replaces the current browser's planner data after confirmation. GitHub Pages serves the app publicly, so do not put private entries in the repository itself.
+Entries stay in this browser's local storage. Installing on another device does not sync them. Use **Goals → Export backup** and **Import backup** to move data between devices; the import replaces the current browser's planner data after confirmation. GitHub Pages serves the app publicly, so do not put private entries in the repository itself.
 
-The food list contains approximate per-serving protein and calories, intended for quick self-logging. Recipes, brands, cooked weights and portion sizes vary. Edit the serving values or add a custom food for a package label. Protein target starts unset until you enter one.
+The food list contains approximate per-serving protein and calories, intended for quick self-logging. Recipes, brands, cooked weights and portion sizes vary. Choose a custom food to enter the values from a package label. Protein target starts unset until you enter one.
 
 The workout split is a flexible example, with four strength days and recovery days. Adjust load, range and exercises to your comfort; skip a movement that causes pain. The plan follows the general recommendation to include strength work for major muscle groups on at least two days each week.
 
