@@ -1,0 +1,13 @@
+{
+  "name": "Isha's Daybook",
+  "short_name": "Daybook",
+  "description": "A calm place for study, food, movement and time.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#244b43",
+  "icons": [
+    {"src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
