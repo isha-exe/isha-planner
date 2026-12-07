@@ -94,9 +94,10 @@ let state = loadState();
 let selected = localDate(new Date());
 let section = 'today';
 let toastTimeout;
-function save() {
+function save(change='day') {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
   catch (_) { toast('Storage is full or unavailable. Export a backup before leaving.'); }
+  window.daybookSync?.changed(change==='day'?'day:'+selected:change);
 }
 function localDate(date) {
   return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
@@ -170,6 +171,7 @@ function render() {
   const root=document.getElementById('app');
   root.innerHTML=({today:renderToday,study:renderStudy,food:renderFood,train:renderTrain,time:renderTime,goals:renderGoals})[section]();
   refreshTimer();
+  window.daybookSync?.renderPanel();
 }
 function pageIntro(kicker,title,subtitle) {
   return '<div class="page-intro"><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+subtitle+'</p></div>';
@@ -244,7 +246,8 @@ function renderGoals() {
     +card('Today’s targets',goal('Study time',study,n(state.settings.studyGoal),' min','Log study blocks in Time.')+(target?goal('Protein',food.protein,target,' g','Approximate from your meal log.'):'<div class="soft-banner">Set a protein target below if you want to track one.</div>'))
     +card('Past 7 days',goal('Workout days',workouts,n(state.settings.weeklyWorkouts),'','Counted when marked done or an exercise is checked.')+'<div class="mini-metrics"><div><strong>'+studyDays+'</strong><span>days with study progress</span></div><div><strong>'+nice(studyWeekMinutes/60)+'</strong><span>hours studied</span></div></div>')
     +card('Your targets','<form id="settings-form" class="form-grid"><label>Name<input name="name" maxlength="40" value="'+esc(state.settings.name)+'"></label><label>Study minutes per day<input name="studyGoal" type="number" min="1" max="1440" value="'+esc(state.settings.studyGoal)+'" required></label><label>Protein target (g, optional)<input name="proteinGoal" type="number" min="1" max="400" placeholder="Set your own target" value="'+esc(state.settings.proteinGoal||'')+'"></label><label>Workout days per week<input name="weeklyWorkouts" type="number" min="1" max="7" value="'+esc(state.settings.weeklyWorkouts)+'" required></label><label>Six-week plan start date<input name="startDate" type="date" value="'+esc(state.settings.startDate)+'" required></label><button class="button form-submit" type="submit">Save targets</button></form>')
-    +card('Your data','<p>Your entries are saved on this device only. Export a backup to move them to another phone or browser.</p><div class="button-row">'+button('Export backup','export','outline-button')+'<label class="outline-button file-button">Import backup<input id="import-file" type="file" accept="application/json,.json"></label></div><p class="muted tiny">Import replaces your current data after confirmation. GitHub Pages cannot sync entries across devices.</p>')
+    +card('Cloud account','<div id="sync-panel"></div>')
+    +card('Your data','<p>Your entries are also kept on this device. Sign in above to sync them with your other devices, and export a backup whenever you like.</p><div class="button-row">'+button('Export backup','export','outline-button')+'<label class="outline-button file-button">Import backup<input id="import-file" type="file" accept="application/json,.json"></label></div><p class="muted tiny">Import replaces your current data after confirmation.</p>')
     +card('Keep it on your phone','<p><strong>iPhone:</strong> Open this page in Safari, tap Share, then Add to Home Screen.</p><p><strong>Android:</strong> Use your browser’s Install app or Add to Home screen option. Visit once online to make the app available offline.</p>');
 }
 function refreshTimer() {
@@ -312,6 +315,7 @@ document.addEventListener('submit',event=>{
   if(form.id==='settings-form'){
     state.settings={name:String(data.get('name')||'Isha').trim().slice(0,40),studyGoal:Number(data.get('studyGoal')),proteinGoal:data.get('proteinGoal')?Number(data.get('proteinGoal')):null,weeklyWorkouts:Number(data.get('weeklyWorkouts')),startDate:String(data.get('startDate'))};
     toast('Targets saved.');
+    save('settings');render();return;
   }
   save();render();
 });
@@ -321,12 +325,33 @@ async function importBackup(file){
     if(incoming.version!==1||!incoming.settings||typeof incoming.days!=='object'||Array.isArray(incoming.days))throw Error('Invalid backup');
     if(!confirm('Replace all planner entries on this device with this backup?')){render();return;}
     state={version:1,settings:{...DEFAULT.settings,...incoming.settings},days:incoming.days,timer:null};
-    save();render();toast('Backup imported.');
+    save('all');render();toast('Backup imported.');
   } catch (_) {render();toast('Could not read this Daybook backup.');}
 }
 document.getElementById('prev-day').addEventListener('click',()=>{selected=shiftDate(selected,-1);render();});
 document.getElementById('next-day').addEventListener('click',()=>{selected=shiftDate(selected,1);render();});
 document.getElementById('today-button').addEventListener('click',()=>{selected=localDate(new Date());render();});
 setInterval(refreshTimer,1000);
+window.daybookBridge={
+  defaultSettings:clone(DEFAULT.settings),
+  records(){
+    const records={settings:clone(state.settings)};
+    for(const [key,day] of Object.entries(state.days)){
+      const d=cleanDay(day);
+      if(d.studyDone.length||d.extraTasks.length||d.meals.length||d.workoutDone.length||d.workoutCompleted||d.workoutOverride||d.timeEntries.length||d.note.trim())records['day:'+key]=clone(d);
+    }
+    return records;
+  },
+  read(key){return clone(key==='settings'?state.settings:cleanDay(state.days[key.slice(4)]||{}));},
+  apply(records){
+    for(const [key,value] of Object.entries(records)){
+      if(key==='settings'&&value&&typeof value==='object')state.settings={...DEFAULT.settings,...value};
+      else if(/^day:\d{4}-\d{2}-\d{2}$/.test(key)&&value&&typeof value==='object')state.days[key.slice(4)]=cleanDay(value);
+    }
+    localStorage.setItem(KEY,JSON.stringify(state));render();
+  },
+  reset(){state=clone(DEFAULT);localStorage.removeItem(KEY);render();},
+  refresh:render
+};
 render();
 if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

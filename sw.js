@@ -1,5 +1,5 @@
-const CACHE = 'daybook-v2';
-const FILES = ['./', './index.html', './styles.css?v=2', './app.js?v=2', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'daybook-v3';
+const FILES = ['./', './index.html', './styles.css?v=3', './app.js?v=3', './sync.js?v=3', './cloud-config.js?v=3', './supabase-2.120.0.js?v=3', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -122,6 +122,11 @@ form label input,form label select,.card>label select{display:block;margin-top:7
 .mini-metrics div{display:flex;flex-direction:column;gap:4px;flex:1}
 .mini-metrics strong{font:500 29px 'Fraunces',Georgia,serif;color:#244b43}
 .mini-metrics span{font-size:11px;color:#8b9a90}
+.sync-form{display:flex;align-items:end;gap:10px;max-width:600px;margin:16px 0}
+.sync-form label{flex:1;min-width:0}
+.sync-message{font-weight:700;color:#557d63!important;margin:12px 0!important}
+#sync-panel .soft-banner p{margin:8px 0}
+#sync-panel>.text-button{margin-top:12px}
 .file-button{position:relative;overflow:hidden;cursor:pointer}
 .file-button input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#244b43;color:#fff;padding:12px 17px;border-radius:12px;font-size:12px;box-shadow:0 8px 24px #233e3440;opacity:0;pointer-events:none;transition:.2s;z-index:10}
@@ -136,6 +141,7 @@ form label input,form label select,.card>label select{display:block;margin-top:7
   .summary-grid{gap:10px}.stat-card{padding:17px;min-height:137px}.stat-card strong{font-size:31px}.stat-card .stat-word{font-size:18px}
   .two-col,.macro-grid{grid-template-columns:1fr;gap:0}.macro-grid{gap:10px}.card{padding:20px;margin-bottom:12px}
   .form-grid{gap:10px}.custom-fields{grid-template-columns:1fr 1fr}.custom-fields label:first-child{grid-column:1/-1}
+  .sync-form{display:block}.sync-form button{margin-top:10px;width:100%}
   .mobile-nav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid #e7e9e1;padding:7px 5px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #31463b0d}
   .mobile-nav .nav-item{flex-direction:column;gap:2px;text-align:center;padding:7px 1px;border-radius:9px;font-size:10px;color:#8b988e}
   .mobile-nav .nav-item span:first-child{font-size:18px}.mobile-nav .nav-item.active{color:#244b43;background:#edf3eb}

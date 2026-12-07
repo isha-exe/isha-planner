@@ -10,7 +10,7 @@ Serve the folder over HTTP (service workers do not work from `file://`):
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000. The app has no build step or third-party dependencies.
+Open http://localhost:8000. The app has no build step. It bundles Supabase JS for account sync.
 
 ## Publish on GitHub Pages
 
@@ -20,7 +20,9 @@ On iPhone, open the published URL in Safari, tap **Share → Add to Home Screen*
 
 ## Data and estimates
 
-Entries stay in this browser's local storage. Installing on another device does not sync them. Use **Goals → Export backup** and **Import backup** to move data between devices; the import replaces the current browser's planner data after confirmation. GitHub Pages serves the app publicly, so do not put private entries in the repository itself.
+Entries are first saved in this browser's local storage. In **Goals → Cloud account**, enter an email address and open the sign-in link on that device. The first sign-in asks whether to upload the existing study, food, workout, time and note entries. If the cloud already has entries for the same dates, choose which copy wins on those dates. Changes then sync across signed-in devices when online. Changes to the same day on two offline devices trigger a choice when they reconnect. Export a backup occasionally, especially before importing a backup; importing replaces the local data and syncs the replacement if signed in. Signing out clears this device's planner copy after pending changes finish.
+
+The database schema in `schema.sql` restricts each authenticated account to its own records with row level security. `cloud-config.js` contains a public browser key, not a privileged secret. To recreate this deployment, run `schema.sql` in the Supabase SQL editor, set the Supabase Auth site URL and allowed redirect URL to the Pages URL, and set the project URL and publishable key in `cloud-config.js`. GitHub Pages serves app code publicly; private entries belong in the account database, not in the repository.
 
 The food list contains approximate per-serving protein and calories, intended for quick self-logging. Recipes, brands, cooked weights and portion sizes vary. Choose a custom food to enter the values from a package label. Protein target starts unset until you enter one.
 
